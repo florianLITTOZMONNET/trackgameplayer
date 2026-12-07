@@ -22,58 +22,68 @@ public class junc_player_game : BaseDatabase
         )");
     }
 
-    public bool link(string playerId, string gameId, string hours, SqliteTransaction? tx = null)
+    public bool link(string playerId, string gameId, long forever, int twoWeeks, long lastPlayed,
+                     SqliteTransaction? tx = null)
     {
         try
         {
             using var cmd = _db.CreateCommand();
             cmd.Transaction = tx;
-            cmd.CommandText = "INSERT OR IGNORE INTO juncPlayerGame (player_id,game_id,playtime_forever) VALUES (@player_id,@game_id,@playtime_forever)";
-            cmd.Parameters.AddWithValue("@player_id", playerId);
-            cmd.Parameters.AddWithValue("@game_id", gameId);
-            cmd.Parameters.AddWithValue("@playtime_forever", hours);
+            cmd.CommandText = """
+                INSERT INTO juncPlayerGame (player_id, game_id, playtime_forever, playtime_2weeks, last_played_at)
+                VALUES (@p, @g, @f, @w, @l)
+                ON CONFLICT(player_id, game_id) DO UPDATE SET
+                    playtime_forever = excluded.playtime_forever,
+                    playtime_2weeks  = excluded.playtime_2weeks,
+                    last_played_at   = excluded.last_played_at;
+                """;
+            cmd.Parameters.AddWithValue("@p", playerId);
+            cmd.Parameters.AddWithValue("@g", gameId);
+            cmd.Parameters.AddWithValue("@f", forever);
+            cmd.Parameters.AddWithValue("@w", twoWeeks);
+            cmd.Parameters.AddWithValue("@l", lastPlayed);
             return cmd.ExecuteNonQuery() > 0;
         }
         catch { return false; }
     }
 
-    public bool linkLibrary(string playerId, string[] gameId, string[] hours)
+    public bool linkLibrary(string playerId, IEnumerable<Core.Models.steam.GameOwnedStats> games)
     {
-        int count = 0;
+        int count = 0, total = 0;
         using var tx = _db.BeginTransaction();
-        foreach (var nw in gameId.Zip(hours, (a, b) => new { a, b }))
-            if (link(playerId, nw.a, nw.b)) count++;
+        foreach (var g in games)
+        {
+            total++;
+            if (link(playerId, g.Appid.ToString(), g.Playtime_forever, g.Playtime_2weeks, g.Rtime_last_played, tx))
+                count++;
+        }
         tx.Commit();
-        return count == gameId.Length;
+        return count == total;
     }
-
-    public List<string>? getLibrary(string playerId)
+    
+    public List<PlayerGameEntry> GetLibraryDetailed(string playerId)
     {
-        var result = new List<string>();
+        var result = new List<PlayerGameEntry>();
         using var cmd = _db.CreateCommand();
-        cmd.CommandText = "SELECT game_id FROM juncPlayerGame WHERE player_id=@playerId";
-        cmd.Parameters.AddWithValue("@playerId",playerId);
-        using var reader = cmd.ExecuteReader();
-        while (reader.Read())
-        {
-            result.Add(reader.GetString(0));
-        }
-        return result;
-    }
-
-    public string? getGameHours(string  playerId,string gameId)
-    {
-        var result = "";
-        using var cmd = _db.CreateCommand();
-        cmd.CommandText = cmd.CommandText = "SELECT playtime_forever FROM juncPlayerGame WHERE player_id=@p AND game_id=@g";
+        cmd.CommandText = """
+            SELECT j.game_id, g.name, j.playtime_forever, j.playtime_2weeks, j.last_played_at
+            FROM juncPlayerGame j
+            LEFT JOIN Games g ON g.game_id = j.game_id
+            WHERE j.player_id = @p
+            """;
         cmd.Parameters.AddWithValue("@p", playerId);
-        cmd.Parameters.AddWithValue("@g", gameId);
-        using var reader = cmd.ExecuteReader();
-        while (reader.Read())
-        {
-            result +=(reader.GetString(0));
-        }
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+            result.Add(new PlayerGameEntry
+            {
+                GameId          = r.GetString(0),
+                Name            = r.IsDBNull(1) ? null : r.GetString(1),
+                PlaytimeForever = r.GetInt64(2),
+                Playtime2Weeks  = r.GetInt32(3),
+                LastPlayedAt    = r.GetInt64(4)
+            });
         return result;
     }
+
 
 }

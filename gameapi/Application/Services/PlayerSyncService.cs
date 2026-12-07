@@ -102,9 +102,8 @@ public class PlayerSyncService
                     foreach (var game in library.Games)
                     {
                         _db.AddGame(Game.MapOwnedstat(game));
-                        _db.LinkGame(id, game.Appid.ToString(), game.Playtime_forever.ToString());
                     }
-
+                    _db.LinkGames(id, library.Games); 
                     _db.MarkLibSearched(id);
                     Console.WriteLine($"[{id}] Done. {library.Games.Count} games.");
                 }

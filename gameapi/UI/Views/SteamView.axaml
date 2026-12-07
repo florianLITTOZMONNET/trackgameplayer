@@ -6,56 +6,252 @@
              x:Class="UI.Views.SteamView"
              x:DataType="vm:SteamViewModel">
 
-    <Grid RowDefinitions="Auto,*" Background="#100c08" Margin="20">
+    <UserControl.Styles>
+        <!-- cards -->
+        <Style Selector="Border.card">
+            <Setter Property="Background" Value="#1a1511"/>
+            <Setter Property="CornerRadius" Value="10"/>
+        </Style>
 
+        <!-- small rounded labels -->
+        <Style Selector="Border.chip">
+            <Setter Property="Background" Value="#2a2420"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="8,2"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+        </Style>
+        <Style Selector="Border.pill">
+            <Setter Property="Background" Value="#16384d"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="8,2"/>
+        </Style>
+
+        <!-- primary button -->
+        <Style Selector="Button.primary">
+            <Setter Property="Background" Value="#66c0f4"/>
+            <Setter Property="Foreground" Value="#0b1620"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="18,8"/>
+            <Setter Property="CornerRadius" Value="8"/>
+        </Style>
+        <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#8fd3ff"/>
+            <Setter Property="Foreground" Value="#0b1620"/>
+        </Style>
+        <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#4aa6dc"/>
+            <Setter Property="Foreground" Value="#0b1620"/>
+        </Style>
+
+        <!-- game list rows -->
+        <Style Selector="ListBoxItem">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+            <Setter Property="CornerRadius" Value="8"/>
+        </Style>
+        <Style Selector="ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#1a1511"/>
+        </Style>
+        <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#251e19"/>
+        </Style>
+        <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#251e19"/>
+        </Style>
+        <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#2b231d"/>
+        </Style>
+        <Style Selector="ListBoxItem:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#2b231d"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" Background="#100c08" Margin="20,14,20,16">
+
+        <!-- Row 0: back / title / search -->
         <StackPanel Grid.Row="0" Spacing="10">
-            <Button Command="{Binding BackCommand}" Content="← Back"
-                    Background="Transparent" Foreground="#888" Padding="0,4"/>
+            <Grid ColumnDefinitions="Auto,*">
+                <Button Grid.Column="0" Command="{Binding BackCommand}" Content="← Back"
+                        Background="Transparent" Foreground="#8a817a" Padding="0,4"/>
+                <TextBlock Grid.Column="1" Text="Steam Library" HorizontalAlignment="Center"
+                           Foreground="#e0d8d0" FontSize="18" FontWeight="Bold"/>
+            </Grid>
 
-            <TextBlock Text="Steam Library Search"
-                       Foreground="#e0d8d0" FontSize="18" FontWeight="Bold"/>
-
-            <TextBox Text="{Binding InputText}"
-                     Watermark="Enter Steam ID…"
-                     Background="#3D3938" Foreground="White"/>
-
-            <Button Command="{Binding SearchCommand}" Content="Search"
-                    Background="#3D3938" Foreground="White"/>
-
-            <TextBlock Text="{Binding ResultText}"
-                       Foreground="#c0b8b0"/>
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBox Grid.Column="0" Text="{Binding InputText}"
+                         Watermark="Enter Steam ID…"
+                         Background="#2a2420" Foreground="White"
+                         CornerRadius="8" Padding="12,8">
+                    <TextBox.KeyBindings>
+                        <KeyBinding Gesture="Enter" Command="{Binding SearchCommand}"/>
+                    </TextBox.KeyBindings>
+                </TextBox>
+                <Button Grid.Column="1" Classes="primary" Command="{Binding SearchCommand}"
+                        Content="Search" Margin="8,0,0,0"/>
+            </Grid>
         </StackPanel>
 
-        <ScrollViewer Grid.Row="1" Margin="0,10,0,0"
-                      VerticalScrollBarVisibility="Auto"
-                      HorizontalScrollBarVisibility="Disabled">
-            <ItemsControl ItemsSource="{Binding Games}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="ui:GameResult">
-                        <Border BorderBrush="DarkGray" BorderThickness="0,0,0,1">
-                            <Grid ColumnDefinitions="80,*,*" Margin="4">
-                                <services:AsyncImage Grid.Column="0"
-                                                     Url="{Binding BannerUrl}"
-                                                     Width="80" Height="30"
-                                                     Stretch="UniformToFill"/>
-                                <TextBlock Grid.Column="1" Padding="8,0,0,0"
-                                           Text="{Binding Name}"
-                                           ToolTip.Tip="{Binding Name}"
-                                           TextTrimming="CharacterEllipsis"
-                                           Foreground="#e0d8d0"
-                                           VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="2" Padding="8,0,0,0"
-                                           Text="{Binding hours}"
-                                           ToolTip.Tip="{Binding hours}"
-                                           TextTrimming="CharacterEllipsis"
-                                           Foreground="#e0d8d0"
-                                           VerticalAlignment="Center"/>
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </ScrollViewer>
+        <!-- Row 1: profile card -->
+        <Border Grid.Row="1" Classes="card" IsVisible="{Binding HasProfile}"
+                Padding="16" Margin="0,12,0,0"
+                BorderBrush="#2a3340" BorderThickness="1">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                    <GradientStop Color="#1b2838" Offset="0"/>
+                    <GradientStop Color="#1a1511" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
 
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <Border Grid.Column="0" Width="72" Height="72" CornerRadius="36"
+                        ClipToBounds="True" Background="#2a2420"
+                        BorderBrush="#66c0f4" BorderThickness="2" Margin="0,0,16,0">
+                    <services:AsyncImage Url="{Binding Profile.AvatarUrl}" DecodeWidth="144"
+                                         Stretch="UniformToFill"/>
+                </Border>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8">
+                    <TextBlock Text="{Binding Profile.Name}"
+                               Foreground="#f2ece6" FontSize="22" FontWeight="Bold"
+                               TextTrimming="CharacterEllipsis"/>
+                    <ItemsControl ItemsSource="{Binding Profile.Chips}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Border Classes="chip">
+                                    <TextBlock Text="{Binding}" Foreground="#a89f97" FontSize="12"/>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <Border Grid.Column="2" VerticalAlignment="Center" CornerRadius="10"
+                        Background="#0f1822" BorderBrush="#66c0f4" BorderThickness="1"
+                        Padding="16,8" MinWidth="84">
+                    <StackPanel HorizontalAlignment="Center">
+                        <TextBlock Text="LEVEL" FontSize="10" Foreground="#8a817a"
+                                   HorizontalAlignment="Center"/>
+                        <TextBlock Text="{Binding Profile.Level}" FontSize="26" FontWeight="Bold"
+                                   Foreground="#66c0f4" HorizontalAlignment="Center"/>
+                        <TextBlock Text="{Binding Profile.XpText}" FontSize="10" Foreground="#8a817a"
+                                   HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- Row 2: stat tiles -->
+        <ItemsControl Grid.Row="2" ItemsSource="{Binding Stats}" IsVisible="{Binding HasStats}"
+                      Margin="-4,8,-4,0">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Rows="1"/>
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="ui:StatTile">
+                    <Border Classes="card" Margin="4" Padding="14,10">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="{Binding Value}" FontSize="20" FontWeight="Bold"
+                                       Foreground="#66c0f4"/>
+                            <TextBlock Text="{Binding Label}" FontSize="11" Foreground="#8a817a"/>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Row 3: toolbar + column header -->
+        <StackPanel Grid.Row="3" Spacing="8" Margin="0,12,0,0" IsVisible="{Binding HasGames}">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBox Grid.Column="0" Text="{Binding FilterText}"
+                         Watermark="Filter by name…"
+                         Background="#2a2420" Foreground="White"
+                         CornerRadius="8" Padding="12,8"/>
+                <ComboBox Grid.Column="1" ItemsSource="{Binding SortOptions}"
+                          SelectedItem="{Binding SelectedSort}"
+                          Background="#2a2420" Foreground="White"
+                          CornerRadius="8" MinWidth="170" Margin="8,0,0,0"/>
+            </Grid>
+
+            <Grid ColumnDefinitions="Auto,Auto,*">
+                <CheckBox Grid.Column="0" Content="Played in last 2 weeks"
+                          IsChecked="{Binding RecentOnly}" Foreground="#c0b8b0"/>
+                <CheckBox Grid.Column="1" Content="Hide unplayed" Margin="16,0,0,0"
+                          IsChecked="{Binding HideUnplayed}" Foreground="#c0b8b0"/>
+                <TextBlock Grid.Column="2" Text="{Binding ShownText}"
+                           HorizontalAlignment="Right" VerticalAlignment="Center"
+                           Foreground="#8a817a" FontSize="12"/>
+            </Grid>
+
+            <Grid ColumnDefinitions="128,*,84,110,110" Margin="10,2,20,0">
+                <TextBlock Grid.Column="1" Text="GAME" Foreground="#6f675f" FontSize="10"/>
+                <TextBlock Grid.Column="2" Text="2 WEEKS" Foreground="#6f675f" FontSize="10"
+                           HorizontalAlignment="Right"/>
+                <TextBlock Grid.Column="3" Text="TOTAL" Foreground="#6f675f" FontSize="10"
+                           HorizontalAlignment="Right"/>
+                <TextBlock Grid.Column="4" Text="LAST PLAYED" Foreground="#6f675f" FontSize="10"
+                           HorizontalAlignment="Right"/>
+            </Grid>
+        </StackPanel>
+
+        <!-- Row 4: game list (virtualized) -->
+        <ListBox Grid.Row="4" ItemsSource="{Binding Games}" IsVisible="{Binding HasGames}"
+                 Background="Transparent" BorderThickness="0" Padding="0,0,10,0" Margin="0,4,0,0"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="ui:GameResult">
+                    <Grid ColumnDefinitions="128,*,84,110,110" Margin="10">
+                        <Border Grid.Column="0" Width="120" Height="56" CornerRadius="6"
+                                ClipToBounds="True" Background="#2a2420" HorizontalAlignment="Left">
+                            <services:AsyncImage Url="{Binding BannerUrl}" DecodeWidth="200"
+                                                 Stretch="UniformToFill"/>
+                        </Border>
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8"
+                                    Margin="0,0,14,0">
+                            <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding Name}"
+                                       TextTrimming="CharacterEllipsis"
+                                       Foreground="#e0d8d0" FontSize="14" FontWeight="SemiBold"/>
+                            <ProgressBar Value="{Binding Share}" Minimum="0" Maximum="1"
+                                         Height="4" MinHeight="4" CornerRadius="2"
+                                         Foreground="#66c0f4" Background="#2a2420"/>
+                        </StackPanel>
+
+                        <Border Grid.Column="2" Classes="pill" IsVisible="{Binding HasRecent}"
+                                HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Hours2Weeks}" Foreground="#66c0f4" FontSize="12"/>
+                        </Border>
+                        <TextBlock Grid.Column="2" Text="—" Foreground="#4a443e"
+                                   IsVisible="{Binding !HasRecent}"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center"/>
+
+                        <TextBlock Grid.Column="3" Text="{Binding HoursForever}"
+                                   Foreground="#e0d8d0" FontWeight="SemiBold"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center"/>
+
+                        <StackPanel Grid.Column="4" VerticalAlignment="Center"
+                                    HorizontalAlignment="Right" Spacing="2">
+                            <TextBlock Text="{Binding LastPlayed}" Foreground="#c0b8b0"
+                                       HorizontalAlignment="Right" FontSize="12"/>
+                            <TextBlock Text="{Binding LastPlayedRelative}" Foreground="#6f675f"
+                                       HorizontalAlignment="Right" FontSize="11"/>
+                        </StackPanel>
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <!-- Empty / status state -->
+        <StackPanel Grid.Row="4" IsVisible="{Binding !HasGames}"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
+            <TextBlock Text="{Binding ResultText}" Foreground="#8a817a" FontSize="14"
+                       HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+        </StackPanel>
     </Grid>
 </UserControl>

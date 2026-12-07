@@ -54,10 +54,9 @@ public class SteamDatabaseManager : IDisposable
     
     //Junc-game-player
 
-    public bool LinkGame(string pid, string gid, string hours) => _juncPlayerGame.link(pid, gid, hours);
-    public bool LinkGames(string pid, string[] gid, string[] hours)=> _juncPlayerGame.linkLibrary(pid, gid, hours);
-    public List<string>? GetLibrary(string pid)=> _juncPlayerGame.getLibrary(pid);
-    public string? GetGameHours(string pid,string gid)=> _juncPlayerGame.getGameHours(pid,gid);
+    public bool LinkGame(string pid, string gid, long forever, int twoWeeks, long lastPlayed) => _juncPlayerGame.link(pid, gid, forever, twoWeeks, lastPlayed);
+    public bool LinkGames(string pid, IEnumerable<GameOwnedStats> games) => _juncPlayerGame.linkLibrary(pid, games);
+    public List<PlayerGameEntry> GetLibraryDetailed(string pid) => _juncPlayerGame.GetLibraryDetailed(pid);
     
     //  Junc-badge-player
 
