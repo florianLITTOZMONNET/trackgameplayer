@@ -1,4 +1,5 @@
 using Core.Db;
+using Core.Models.steam;
 using Microsoft.EntityFrameworkCore.Sqlite.Storage.Internal;
 
 namespace Infrastructure.Database.Steam;
@@ -20,7 +21,8 @@ public class PlayerRepository : BaseDatabase
                 last_logoff INTEGER DEFAULT 0,
                 steam_lvl INTEGER DEFAULT 0,
                 xp INTEGER dEFAULT 0,
-                search INTEGER DEFAULT 0,
+                library_search INTEGER NOT NULL DEFAULT 0,
+                badge_search INTEGER NOT NULL DEFAULT 0,
                 time TEXT DEFAULT NULL
             )");
     }
@@ -29,13 +31,13 @@ public class PlayerRepository : BaseDatabase
     {
         using var cmd = _db.CreateCommand();
         cmd.CommandText = """
-                          INSERT OR IGNORE INTO PlayersIds (player_id,personaname,avatar_full,contry_code,visibility,time_created,last_logoff) 
-                          VALUES (@id,@n,@avatar,@contry_code,@visibility,@time_created,@last_logoff);
+                          INSERT OR IGNORE INTO PlayersIds (player_id,personaname,avatar_full,country_code,visibility,time_created,last_logoff) 
+                          VALUES (@id,@n,@avatar,@country_code,@visibility,@time_created,@last_logoff);
                           """;
         cmd.Parameters.AddWithValue("@id", player.Id);
         cmd.Parameters.AddWithValue("@n",player.Personaname);
         cmd.Parameters.AddWithValue("@avatar",player.AvatarFull);
-        cmd.Parameters.AddWithValue("@contry_code",player.CountryCode);
+        cmd.Parameters.AddWithValue("@country_code",player.CountryCode);
         cmd.Parameters.AddWithValue("@visibility",player.Visibility);
         cmd.Parameters.AddWithValue("@time_created",player.TimeCreated ?? 0);
         cmd.Parameters.AddWithValue("@last_logoff",player.LastLogoff ?? 0);
@@ -45,7 +47,7 @@ public class PlayerRepository : BaseDatabase
     public bool AddPlayer(string id)
     {
         using var cmd = _db.CreateCommand();
-        cmd.CommandText = "SELECT * FROM PlayersIds WHERE player_id = @id";
+        cmd.CommandText = "INSERT OR IGNORE INTO PlayersIds (player_id) VALUES (@id)";
         cmd.Parameters.AddWithValue("@id", id);
         return cmd.ExecuteNonQuery() > 0;
 
@@ -63,6 +65,35 @@ public class PlayerRepository : BaseDatabase
             }
         }
         return count;
+    }
+    
+    public void UpdateProfile(SteamPlayer p)
+    {
+        using var cmd = _db.CreateCommand();
+        cmd.CommandText = """
+                          UPDATE PlayersIds
+                          SET Personaname=@n, avatar_full=@avatar, country_code=@cc,
+                              visibility=@vis, time_created=@tc, last_logoff=@lo
+                          WHERE player_id=@id
+                          """;
+        cmd.Parameters.AddWithValue("@id", p.Steamid);
+        cmd.Parameters.AddWithValue("@n", p.Personaname);
+        cmd.Parameters.AddWithValue("@avatar", p.Avatarfull);
+        cmd.Parameters.AddWithValue("@cc", (object?)p.Loccountrycode ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@vis", p.Communityvisibilitystate);
+        cmd.Parameters.AddWithValue("@tc", p.Timecreated ?? 0);
+        cmd.Parameters.AddWithValue("@lo", p.Lastlogoff ?? 0);
+        cmd.ExecuteNonQuery();
+    }
+
+    public void UpdateLevel(string id, int level, int xp)
+    {
+        using var cmd = _db.CreateCommand();
+        cmd.CommandText = "UPDATE PlayersIds SET steam_lvl=@l, xp=@x WHERE player_id=@id";
+        cmd.Parameters.AddWithValue("@id", id);
+        cmd.Parameters.AddWithValue("@l", level);
+        cmd.Parameters.AddWithValue("@x", xp);
+        cmd.ExecuteNonQuery();
     }
 
     public Player? GetPlayer(string id)
@@ -98,28 +129,51 @@ public class PlayerRepository : BaseDatabase
         return result;
     }
     
-    public void MarkSearched(string id)
+    public void MarkLibSearched(string id)
     {
         using var cmd = _db.CreateCommand();
-        cmd.CommandText = "UPDATE PlayersIds SET search=1, time=DATE('now') WHERE player_id=@id";
+        cmd.CommandText = "UPDATE PlayersIds SET library_search=1, time=DATE('now') WHERE player_id=@id";
         cmd.Parameters.AddWithValue("@id", id);
         cmd.ExecuteNonQuery();
     }
 
-    public List<Player>? GetUnsearchedPlayers()
+    public void MarkBadgeSearched(string id)
+    {
+        using var cmd = _db.CreateCommand();
+        cmd.CommandText = "UPDATE PlayersIds SET badge_search=1, time=DATE('now') WHERE player_id=@id";
+        cmd.Parameters.AddWithValue("@id", id);
+        cmd.ExecuteNonQuery();
+    }
+    
+    public List<Player>? GetUnsearchedlibPlayers()
     {
         var result = new List<Player>();
         using var cmd = _db.CreateCommand();
-        cmd.CommandText = "SELECT * FROM PlayersIds WHERE search=0";
+        cmd.CommandText = @"
+        SELECT * FROM PlayersIds
+        WHERE library_search = 0
+          AND visibility = 3;";
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
             result.Add(Player.MapPlayer(reader));
         return result.Count > 0 ? result : null;
     }
 
+    public int MarkPrivatePlayersLibSearched()
+    {
+        using var cmd = _db.CreateCommand();
+        cmd.CommandText = @"
+        UPDATE PlayersIds
+        SET library_search = 1
+        WHERE library_search = 0
+          AND Personaname IS NOT NULL 
+          AND visibility <> 3";
+        return cmd.ExecuteNonQuery();
+    }
+    
     public void RefreshSearchStatus()
     {
-        Execute("UPDATE PlayersIds SET search=0, time=NULL WHERE time <= DATE('now', '-4 months')");
+        Execute("UPDATE PlayersIds SET library_search=0, badge_search=0 time=NULL WHERE time <= DATE('now', '-4 months')");
     }
 
     public bool DeleteId(string id)

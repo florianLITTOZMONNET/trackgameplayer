@@ -22,7 +22,7 @@ var dbPath = Core.DatabaseLocator.Db("my_steam_data.db", config["Data:Directory"
 services.AddSingleton(_ => new SteamDatabaseManager(dbPath));
 services.AddTransient<PlayerSyncService>();
 services.AddTransient<BadgeSyncService>();
-services.AddTransient<ok2>();           
+          
 
 var provider = services.BuildServiceProvider();
 
@@ -38,7 +38,7 @@ if (choice == "1")
     var db = provider.GetRequiredService<SteamDatabaseManager>();
     db.AddPlayerId("76561198309816250");
     var service = provider.GetRequiredService<PlayerSyncService>();
-    await service.SyncPlayerLibrariesAsync();
+    await service.SyncAllAsync();
 }
 else if (choice == "2")
 {

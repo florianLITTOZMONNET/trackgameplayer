@@ -1,4 +1,5 @@
 using Core.Db;
+using Core.Models.steam;
 
 namespace Infrastructure.Database.Steam;
 
@@ -21,11 +22,15 @@ public class SteamDatabaseManager : IDisposable
     public bool AddPlayerId(string id) => _players.AddPlayer(id);
     public bool AddPlayer(Player playerInfo) => _players.AddPlayer(playerInfo);
     public int AddPlayers(List<Player> playersInfo) => _players.AddPlayers(playersInfo);
+    public void UpdatePlayer(SteamPlayer p) => _players.UpdateProfile(p);
+    public  void UpdateLevel(string id, int level, int xp)=>_players.UpdateLevel(id, level, xp);
     public Player? GetPlayer(string id) => _players.GetPlayer(id);
     public List<string> GetAllId()=> _players.GetAll();
     public List<Player> GetAll() => _players.GetAllInfo();
-    public List<Player>? GetUnsearchedPlayers() => _players.GetUnsearchedPlayers();
-    public void MarkPlayerSearched(string id) => _players.MarkSearched(id);
+    public List<Player>? GetUnsearchedPlayers() => _players.GetUnsearchedlibPlayers();
+    public void MarkLibSearched(string id) => _players.MarkLibSearched(id);
+    public void MarkBadgeSearched(string id) => _players.MarkBadgeSearched(id);
+    public int MarkPrivatePlayersLibSearched() => _players.MarkPrivatePlayersLibSearched();
     public void RefreshPlayerSearchStatus() => _players.RefreshSearchStatus();
     public bool RemovePlayer(string id) => _players.DeleteId(id);
 

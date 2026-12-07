@@ -13,7 +13,8 @@ public class Player
     public long? LastLogoff { get; set; }
     public int SteamLevel { get; set; }
     public int Xp { get; set; }
-    public bool Search { get; set; }
+    public bool LibrarySearch { get; set; }
+    public bool BadgeSearch { get; set; }
     public DateTime? Time { get; set; }
     
     public static Player MapPlayer(SqliteDataReader reader)
@@ -29,7 +30,8 @@ public class Player
             LastLogoff   = GetNullableLong(reader, "last_logoff"),
             SteamLevel   = reader.GetInt32(reader.GetOrdinal("steam_lvl")),
             Xp           = reader.GetInt32(reader.GetOrdinal("xp")),
-            Search       = reader.GetBoolean(reader.GetOrdinal("search")),
+            LibrarySearch= reader.GetBoolean(reader.GetOrdinal("library_search")),
+            BadgeSearch  = reader.GetBoolean(reader.GetOrdinal("badge_search")),
             Time         = GetNullableDateTime(reader, "time")
         };
     }

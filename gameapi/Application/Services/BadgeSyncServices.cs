@@ -37,7 +37,7 @@ public class BadgeSyncService
             if (badgeResponse?.Badges == null || badgeResponse.Badges.Count == 0)
             {
                 Console.WriteLine($"[{player.Id}] No badges, skipping.");
-                _db.MarkPlayerSearched(player.Id);
+                _db.MarkBadgeSearched(player.Id);
                 continue;
             }
 
@@ -54,7 +54,7 @@ public class BadgeSyncService
                 if (added) totalAdded++;
             }
 
-            _db.MarkPlayerSearched(player.Id);
+            _db.MarkBadgeSearched(player.Id);
             Console.WriteLine($"[{player.Id}] Done. See you in 4 months.");
         }
 
